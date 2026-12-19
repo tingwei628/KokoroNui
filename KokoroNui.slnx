@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KokoroNui.Cli/KokoroNui.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KokoroNui.Tests/KokoroNui.Tests.csproj" />
+  </Folder>
+</Solution>

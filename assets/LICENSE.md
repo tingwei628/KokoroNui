@@ -1,0 +1,2 @@
+# Asset policy
+The MIT code license excludes character designs, illustrations, derived layers, textures, models and screenshots. No third-party usage or distribution rights are granted here. Rights, copyrightability and commercial use require separate review. Keep character folders and artifacts local and backed up privately. Record sources and changes with the design. Do not publish or commit these files to a public repository. Before any authorized transfer, review all asset permissions and use private Git LFS or a separate private archive for large files.

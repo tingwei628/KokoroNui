@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+TestResults/
+artifacts/
+.local/
+assets/characters/
+*.inp
+*.inx
+*.user
