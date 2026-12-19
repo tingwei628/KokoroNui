@@ -7,8 +7,19 @@ namespace KokoroNui
     {
         public static int Run(string[] args)
         {
-            if (args is not ["version"]) return 2;
-            Console.WriteLine("KokoroNui 0.1");
+            switch (args)
+            {
+                case ["version"]: Console.WriteLine("KokoroNui 0.1"); break;
+                case ["probe", var output]: File.WriteAllBytes(output, Inp.Probe()); break;
+                case ["validate", var input]:
+                    var puppet = Inp.Validate(File.ReadAllBytes(input));
+                    Console.WriteLine($"{puppet.Meta.Name} / {puppet.Nodes.Count} nodes / {puppet.Parameters.Count} parameters");
+                    break;
+                case ["serve", var path]:
+                    using (var app = Viewer.Create(File.ReadAllBytes(path))) app.Run();
+                    break;
+                default: Console.Error.WriteLine("version | probe FILE | validate FILE | serve FILE"); return 2;
+            }
             return 0;
         }
     }
