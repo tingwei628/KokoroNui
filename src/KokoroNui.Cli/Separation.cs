@@ -51,6 +51,12 @@ public static partial class Oriha
                     if (i==1 && u is >232 and <354 && y is >834 and <1007 && p.Blue>p.Red && p.Green>=p.Blue-9)
                         continue;
                     if(i==0 && y>790) continue;
+                    if(i is 14 or 15 && u<363 && y<433-(u-338)*.46f) continue;
+                    if(i is 8 or 9 && y>852 && y<935 && u>302) continue;
+                    if(i is 8 or 9 && y>891 && u>287 && y<930 && x>512) continue;
+                    if(i is 8 or 9 && y>900 && p.Alpha<112) continue;
+                    if(i is 16 or 17 && u<379 && y>513 && p.Red<110)
+                        p=new SKColor(241,218,217);
                     if(i==1 && u is >231 and <351 && y<917 && y<1097-u*.58f) continue;
                     if (i is 8 or 9 && y>900 && p.Green<p.Blue-9) continue;
                 }
