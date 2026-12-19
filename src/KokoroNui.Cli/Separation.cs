@@ -33,6 +33,7 @@ public static partial class Oriha
             using (var canvas=new SKCanvas(finished))
             {
                 
+                if(fill) { canvas.Save(); Underpaint(i,canvas); canvas.Restore(); }
                 canvas.DrawBitmap(cut,0,0);
             }
             var data=finished.GetPixelSpan();
