@@ -9,6 +9,7 @@ namespace KokoroNui
         {
             switch (args)
             {
+                case ["import", var original, var dir]: Oriha.Import(original,dir,false); break;
                 case ["version"]: Console.WriteLine("KokoroNui 0.1"); break;
                 case ["probe", var output]: File.WriteAllBytes(output, Inp.Probe()); break;
                 case ["validate", var input]:
