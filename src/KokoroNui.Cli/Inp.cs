@@ -51,7 +51,51 @@ public static class Inp
         var puppet = Puppet.Load(bytes);
         if (puppet.Issues.Count != 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, puppet.Issues));
-        foreach (var t in puppet.Textures) _ = t.Decode();
+        var ids = new HashSet<uint>();
+        foreach (var t in puppet.Textures)
+        {
+            var pixel = t.Decode().Rgba;
+            for (int i=0; i<pixel.Length; i+=4)
+                if (Math.Max(pixel[i],Math.Max(pixel[i+1],pixel[i+2]))>pixel[i+3])
+                    throw new InvalidDataException($"Unpremultiplied texture {t.Index}");
+        }
+        foreach(var node in puppet.Nodes)
+        {
+            if (!ids.Add(node.Uuid)) throw new InvalidDataException("Duplicate UUID");
+            if (node is not Part part) continue;
+            if (part.TextureSlots.Count==0 || part.TextureSlots[0] is not int slot ||
+                (uint)slot>=puppet.Textures.Count || part.Masks.Any(m=>m.SourceUuid==part.Uuid ||
+                !puppet.TryGetNode(m.SourceUuid,out var source) || source is not Drawable))
+                throw new InvalidDataException($"Invalid texture or mask for {part.Name}");
+            var mesh=part.Mesh;
+            new Mesh(mesh.Vertices.ToArray().SelectMany(p=>new[]{p.X,p.Y}).ToArray(),
+                mesh.Uvs.ToArray().SelectMany(p=>new[]{p.X,p.Y}).ToArray(),
+                mesh.Indices.ToArray().Select(i=>(int)i).ToArray()).Check();
+        }
+        foreach(var p in puppet.Parameters)
+        {
+            if(!ids.Add(p.Uuid) || p.Min.X>=p.Max.X || p.Defaults.X<p.Min.X || p.Defaults.X>p.Max.X)
+                throw new InvalidDataException($"Invalid parameter {p.Name}");
+            for(int axis=0;axis<2;axis++)
+            {
+                var knots=p.GetAxisPoints(axis);
+                if (knots.Length==0 || knots[0]!=0 || (knots.Length>1 && knots[^1]!=1))
+                    throw new InvalidDataException($"Invalid axis {p.Name}");
+                for(int k=1;k<knots.Length;k++)
+                    if(!(knots[k]>knots[k-1])) throw new InvalidDataException($"Unordered knots {p.Name}");
+            }
+            foreach(var b in p.Bindings)
+            {
+                if(!puppet.TryGetNode(b.TargetUuid,out var target) ||
+                    b.XCount!=p.GetAxisPointCount(0) || b.YCount!=p.GetAxisPointCount(1))
+                    throw new InvalidDataException($"Invalid binding {p.Name}");
+                for(int x=0;x<b.XCount;x++)
+                for(int y=0;y<b.YCount;y++)
+                    if(!b.IsSet(x,y) || b is DeformBinding d &&
+                        (target is not Drawable draw || d.GetOffsets(x,y).Length!=draw.Mesh.Vertices.Length))
+                        throw new InvalidDataException($"Incomplete keyform {p.Name}");
+            }
+        }
         var instance = puppet.CreateInstance();
         instance.Update(0);
         if (instance.DrawList.Count == 0) throw new InvalidDataException("Empty scene");

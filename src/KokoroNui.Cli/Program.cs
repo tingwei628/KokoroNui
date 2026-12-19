@@ -10,6 +10,7 @@ namespace KokoroNui
             switch (args)
             {
                 case ["import" or "inpaint", var original, var dir]: Oriha.Import(original,dir,args[0]=="inpaint"); break;
+                case ["rig" or "animate" or "export", var directory]: Pipeline.Run(args[0],directory); break;
                 case ["mesh", var root]: Mesh.Build(Images.Load<Manifest>(Path.Combine(root,"manifest.json")),root); break;
                 case ["compose", var folder]: Images.Compose(Images.Load<Manifest>(Path.Combine(folder,"manifest.json")),folder,Path.Combine(folder,"compose.png")); break;
                 case ["version"]: Console.WriteLine("KokoroNui 0.1"); break;
