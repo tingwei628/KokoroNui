@@ -1,0 +1,7 @@
+@page "/"
+@using Microsoft.AspNetCore.Components.Web
+@inject ViewerPage Template
+@((MarkupString)Template.Html)
+<GazePad @rendermode="RenderMode.InteractiveServer" />
+<script src="_framework/blazor.web.js"></script>
+@((MarkupString)"</body></html>")

@@ -62,7 +62,7 @@ public sealed partial class Rig
                 float depth=l.Category switch
                 {
                     "skin" when l.Name=="Face"=>Sat(1-Sq(u))*Sat(1-.64f*Sq(v)),
-                    "eye" or "brow"=>1-.68f*Sq(u),
+                    "eye" or "brow"=>Sat(1-.74f*Sq(u)),
                     "nose"=>1.27f,
                     "lip" or "interior"=>.86f,
                     "hair"=>.36f*Sat(1-Sq((x-515)/375))*Sat((y-116)/190)*Sat((755-y)/213),

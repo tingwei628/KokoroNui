@@ -59,18 +59,20 @@ public static partial class Oriha
             if(y>744 && y<782 && x>=430 && x<603 && !teal)
                 labels[k]=y<779-.42f*Math.Abs(x-516)?5:2;
             if(y>646 && y<745 && x>350 && x<682 && p.Red>165 && labels[k]==0) labels[k]=5;
+            if (y>855 && y<932 && labels[k]==1 && p.Green>p.Red+12 && p.Green>p.Blue-14 && (x is >231 and <339 or >690 and <798))
+                labels[k]=x<512?8:9;
             if (labels[k]==28 && y<=LipLine(x)+1) labels[k]=29;
             if (y<398 || y>566) continue;
             int side=x<512?0:1;
             float u=side==0?x:1029-x;
-            if (y<458 && u>=333 && u<480 && y>404 && y<446 && (p.Red<167 || p.Green<108) && !teal)
+            if (y<458 && u>=338 && u<480 && y>404 && y<446 && (p.Red<167 || p.Green<108) && !teal)
                 labels[k]=14+side;
             if (u<304 || u>472 || y<460) continue;
             float top=Upper(u),bottom=Lower(u);
             float radius= MathF.Pow((u-411)/36.7f,2)+MathF.Pow((y-519)/36.5f,2);
             if (u>=346 && u<=467 && y>=top && y<bottom)
                 labels[k]=(radius<=1.01f?18:16)+side;
-            else if (y<top && y>=459 && (u>=348 || y>=478 && y<=519 && !teal && p.Red<164))
+            else if (y<top && y>=459 && (u>=348 || y>=478 && y<=519 && !teal && p.Green<115))
                 labels[k]=22+side;
             else if (u>=335 && y>=bottom && y<564 && y>521 && p.Green<161 && !teal) labels[k]=20+side;
         }

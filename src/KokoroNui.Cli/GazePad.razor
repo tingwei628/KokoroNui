@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@inject IJSRuntime Browser
+
+<style>
+    #gaze { position:fixed; top:10px; left:50%; transform:translateX(-50%); width:172px; height:46px;
+        cursor:crosshair; touch-action:none; user-select:none; background:#f5f2ff; color:#5737c1;
+        font:600 13px/46px "Segoe UI",sans-serif; text-align:center; border-radius:10px; }
+    #gaze:hover { background:linear-gradient(#d9cef8,#d9cef8) center/1px 100% no-repeat,
+        linear-gradient(#d9cef8,#d9cef8) center/100% 1px no-repeat,#f5f2ff; color:transparent; }
+    @@media(max-width:800px) { #gaze { left:48%; width:110px; } .subtitle,header .divider {display:none} }
+</style>
+<div id="gaze" title="Drag to aim gaze. Moving a parameter stops playback."
+     @onpointerdown="Aim" @onpointermove="Drag">Drag gaze</div>
+
+@code {
+    bool busy;
+    Task Drag(PointerEventArgs e) => e.Buttons == 1 ? Aim(e) : Task.CompletedTask;
+
+    async Task Aim(PointerEventArgs e)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            await using var pad = await Browser.InvokeAsync<IJSObjectReference>("document.getElementById","gaze");
+            var width = await pad.GetValueAsync<double>("clientWidth");
+            await Set("EyeLookX",2*e.OffsetX/width-1);
+            await Set("EyeLookY",e.OffsetY/23-1);
+        }
+        catch (JSDisconnectedException) { }
+        finally { busy = false; }
+    }
+
+    async Task Set(string name,double value)
+    {
+        await using var slider = await Browser.InvokeAsync<IJSObjectReference?>("document.querySelector",$"input[aria-label='{name}']");
+        if (slider == null) return;
+        await slider.SetValueAsync("valueAsNumber", Math.Clamp(value,-1,1));
+        await slider.InvokeVoidAsync("oninput");
+    }
+}

@@ -17,9 +17,43 @@ public static partial class Oriha
             var pixels=new SKColor[W*H];
             for(int k=0;k<src.Length;k++)
             {
-                if(labels[k]!=i) continue;
+                if(labels[k]!=i)
+                {
+                    // Carry a short strip of the adjacent hair under the seam so linear filtering
+                    // cannot expose the stage. Keep skin and the outside silhouette untouched.
+                    if(fill && i==0 && labels[k]==6 && k/W is >=378 and <=557 && labels[k+W*15]==0)
+                        pixels[k]=src[k];
+                    if(fill && i==6 && labels[k]==7 && k/W is >=85 and <=135 && labels[k+W*12]==6)
+                        pixels[k]=src[k];
+                    continue;
+                }
                 var p=src[k];
                 if(fill && p.Alpha<20) continue;
+                if(fill)
+                {
+                    int x=k%W, y=k/W, u=x<512?x:1029-x;
+                    // Clear residual eyelash pixels and the old brow shadow before warping.
+                    if(i==5 && u is >=326 and <=477 && y is >=401 and <=562 &&
+                        (y>=452 || p.Green<193))
+                        p=new SKColor(255, (byte)(222+(y-401)/54), (byte)(203+(y-401)/25));
+                    if(i==5 && u is >=326 and <=477 && y is >562 and <=582)
+                    {
+                        float t=(582-y)/20f;
+                        p=new SKColor((byte)float.Lerp(p.Red,255,t),(byte)float.Lerp(p.Green,225,t),(byte)float.Lerp(p.Blue,209,t));
+                    }
+                    if(i is 16 or 17 && Math.Abs(u-411)<41 && y>=Oriha.Upper(u) && y<Oriha.Lower(u))
+                        p=new SKColor(255,248,244);
+                    if(i==5 && y is >=405 and <=455 && u>338 && u<476)
+                        p=new SKColor(255,222,204);
+                    if (i==5 && y>294 && y<389 && u>=357 && p.Green<168)
+                        p=new SKColor(254,215,193);
+                    if (i==2 && (x<425 || x>604) && y<750) continue;
+                    if (i==1 && u is >232 and <354 && y is >834 and <1007 && p.Blue>p.Red && p.Green>=p.Blue-9)
+                        continue;
+                    if(i==0 && y>790) continue;
+                    if(i==1 && u is >231 and <351 && y<917 && y<1097-u*.58f) continue;
+                    if (i is 8 or 9 && y>900 && p.Green<p.Blue-9) continue;
+                }
                 if(fill && i is 22 or 23 && p.Green>125 && p.Red>182 && p.Blue<221)
                 {
                     // Remove skin matte around eyelid folds.
