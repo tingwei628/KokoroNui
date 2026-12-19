@@ -2,7 +2,7 @@ using System.Numerics;
 using static System.MathF;
 namespace KokoroNui;
 
-public sealed class Rig
+public sealed partial class Rig
 {
     readonly List<object> parameters=[];
     readonly Dictionary<string,int> ids=[];
@@ -179,14 +179,18 @@ public sealed class Rig
             return new {type="Node",name,uuid=id,transform=Transform(pivot.X-parent.X,pivot.Y-parent.Y),children};
         }
         Point body=new(516,1460),head=new(516,703);
-        var neck=Group(3,"Head",head,body,[]);
+        var driver=new { type="SimplePhysics",uuid=4,name="Fringe pendulum",param=ids["Sway"],
+            transform=Transform(0,-395),model_type="Pendulum",map_mode="XY",length=176,
+            gravity=1,frequency=1.6f,angle_damping=.57f,length_damping=.6f,output_scale=new[]{2.75f,0},local_only=false };
+        var neck=Group(3,"Head",head,body,animated?[driver]:[]);
         var torso=Group(2,"Body",body,new(0,0),[neck]);
         return new {
             meta=new {name="Oriha Tsuzurime",version="0.8.7",rigger="KokoroNui",artist="AI-assisted original",
                 copyright="Private evaluation. No redistribution.",preservePixels=false},
             physics=new {pixelsPerMeter=1400,gravity=9.81f},
             nodes=new {type="Node",name="Root",uuid=1,children=new[]{torso}},
-            param=parameters,animations=new Dictionary<string,object>()
+            param=parameters,animations=animated?Clips():new Dictionary<string,object>()
         };
     }
+
 }
