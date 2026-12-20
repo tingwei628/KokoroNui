@@ -16,7 +16,9 @@ C# / .NET 10 的 2D 角色製作工具。第一位角色是裝幀師綴目織葉
 
 ## 從原始碼建置
 
-驗證環境為 Windows x64、.NET 10 SDK 10.0.405、桌面 Chrome。相鄰目錄 `../PaperDoll.WebGL` 使用 [b0b20df](https://github.com/tingwei628/PaperDoll.WebGL/tree/b0b20df4d488f4cfdc5452573e1141a361da0a27)，需有 src/PaperDoll.Core 及已發佈的 artifacts/webgl。若缺少後者，依[該專案說明](https://github.com/tingwei628/PaperDoll.WebGL/blob/b0b20df4d488f4cfdc5452573e1141a361da0a27/docs/webgl-poc.md)在該目錄執行 `./scripts/webgl.ps1`。自訂路徑可用 MSBuild 屬性 PaperDollRoot 和環境變數 PAPERDOLL_VIEWER，請給絕對路徑。
+驗證環境為 Windows x64、.NET 10 SDK 10.0.405、桌面 Chrome。相鄰目錄 `../PaperDoll.WebGL` 需有 src/PaperDoll.Core 及已發佈的 artifacts/webgl。若缺少後者，依[該專案說明](https://github.com/tingwei628/PaperDoll.WebGL/blob/78f95cf68eab23de100df7fd87929d94bd178ec4/docs/webgl-poc.md)在該目錄執行 `./scripts/webgl.ps1`。自訂路徑可用 MSBuild 屬性 PaperDollRoot 和環境變數 PAPERDOLL_VIEWER，請給絕對路徑。
+
+[新版檢視器](https://github.com/tingwei628/PaperDoll.WebGL/blob/78f95cf68eab23de100df7fd87929d94bd178ec4/docs/camera.md) 內建視線控制。若要使用攝影機，請先依該文件準備追蹤模型，再建置檢視器。使用 [b0b20df](https://github.com/tingwei628/PaperDoll.WebGL/tree/b0b20df4d488f4cfdc5452573e1141a361da0a27) 等未提供視線控制的版本時，KokoroNui 會載入 Blazor 視線控制區。
 
 ```powershell
 # 本機僅安裝全域 SDK 11 時，選取相鄰專案的本機 SDK 10

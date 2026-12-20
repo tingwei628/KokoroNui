@@ -33,6 +33,16 @@ public class ProbeTests
     {
         await using var host = Viewer.Create(Inp.Probe(), 0);
         await host.StartAsync();
+        const string task = "vendor/face_landmarker.task";
+        if (Environment.GetEnvironmentVariable("PAPERDOLL_VIEWER") is string root &&
+            File.Exists(Path.Combine(root, task)))
+        {
+            using var client = new HttpClient { BaseAddress = new Uri(host.Urls.Single()) };
+            using var response = await client.GetAsync(task);
+            response.EnsureSuccessStatusCode();
+            Assert.Equal("application/octet-stream", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(new FileInfo(Path.Combine(root, task)).Length, response.Content.Headers.ContentLength);
+        }
         using var pw = await Playwright.CreateAsync();
         await using var browser = await pw.Chromium.LaunchAsync(new() { Channel = "chrome", Args = ["--enable-unsafe-swiftshader"] });
         var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1280, Height = 900 } });

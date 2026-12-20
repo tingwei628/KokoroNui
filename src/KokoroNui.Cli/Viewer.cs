@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.StaticFiles;
 
 namespace KokoroNui;
 
-public record ViewerPage(string Html);
+public record ViewerPage(string Html)
+{
+    public bool HasGazePad => Html.Contains("id=\"gaze\"", StringComparison.Ordinal);
+}
 
 public static class Viewer
 {
@@ -32,6 +35,7 @@ public static class Viewer
         var app = builder.Build();
         var types = new FileExtensionContentTypeProvider();
         types.Mappings[".mjs"] = "text/javascript";
+        types.Mappings[".task"] = "application/octet-stream";
         types.Mappings[".type-symbols"] = "application/octet-stream";
         types.Mappings[".wasm"] = "application/wasm";
         app.MapStaticAssets();

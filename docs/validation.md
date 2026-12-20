@@ -19,6 +19,8 @@ Oriha.inp SHA-256 為 `6709E22BDD5153D71E2D355308FFB997F75856CC141A3C1CE42C9973F
 
 ## 重現
 
+合併前以 PaperDoll.WebGL 的 b0b20df 與 78f95cf 兩版檢視器各跑過 12 項測試，皆通過。後者已內建視線控制，KokoroNui 只在舊版補上 Blazor 控制區。測試確認畫面只有一個視線控制區，點擊寬度 75% 的位置後 EyeLookX 為 0.5。為了讓兩次轉頭動畫從相同的時間起點開始，測試在載入頁面前暫停瀏覽器時鐘，並在播放與暫停後檢查時間。若 `PAPERDOLL_VIEWER` 指向含有追蹤模型的目錄，測試也會核對模型的 HTTP 回應類型與長度，不會開啟實體攝影機。
+
 按 README 先建模再執行 dotnet test。沒有私人原畫時 Portrait 測試會明確標為略過。若已有本機發佈版服務，在 PowerShell 設定 `$env:KOKORONUI_TEST_PUBLISHED="1"` 並執行 `dotnet test -c Release --no-build --filter FullyQualifiedName~VisualTests`。未設定時以臨時隨機連接埠啟動測試服務。固定輸入列在 tests/KokoroNui.Tests/VisualTests.cs。
 
 artifacts/oriha/shots 內的 viewer.png 為整頁畫面，faces.png 為 16 張臉部裁切總覽。另存 neutral、blink、half、look-left/right/up/down、mouth、smile、surprise、left/right、up/down、tilt、extreme、sway、physics 與 physics-off 的畫布截圖。使用無頭瀏覽器原生截圖。FPS 為單次當下顯示值。

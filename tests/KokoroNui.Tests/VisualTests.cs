@@ -22,19 +22,28 @@ public class VisualTests
         page.PageError += (_, error) => errors.Add(error);
         page.Console += (_, msg) => { if (msg.Type == "error") errors.Add(msg.Text); };
         page.Response += (_, res) => { if (res.Status >= 400) errors.Add($"{res.Status} {res.Url}"); };
+        // Pause before navigation so no real-time animation loop is already in flight.
         await page.Clock.InstallAsync();
+        await page.Clock.PauseAtAsync(DateTime.UtcNow.AddMinutes(1));
         await page.GotoAsync(Environment.GetEnvironmentVariable("KOKORONUI_TEST_PUBLISHED") == "1"
             ? "http://127.0.0.1:5093/" : host.Urls.Single());
-        await Task.WhenAny(page.Locator("#notice").WaitForAsync(), page.Locator("#metrics").Filter(new() { HasText = "FPS" }).WaitForAsync());
+        await Assertions.Expect(page.Locator("#name")).ToContainTextAsync("Oriha", new() { Timeout = 15000 });
+        await page.Clock.RunForAsync(640);
+        await Assertions.Expect(page.Locator("#metrics")).ToContainTextAsync("FPS");
         Assert.Empty(await page.Locator("#notice").InnerTextAsync());
-        Assert.Contains("Oriha", await page.Locator("#name").InnerTextAsync());
         Assert.Empty(await page.Locator("#issues").InnerTextAsync());
         Assert.Equal(15, await page.Locator("#parameters input").CountAsync());
-        await page.Locator("#gaze").WaitForAsync(new(){Timeout=8000});
+        var gaze = page.Locator("#gaze");
+        await gaze.WaitForAsync(new() { Timeout = 8000 });
+        await Assertions.Expect(gaze).ToHaveCountAsync(1);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "viewer.png") });
         await page.Locator("#reset").ClickAsync();
         await page.Locator("#physics").UncheckAsync();
-        await page.Locator("#gaze").ClickAsync(new() { Position = new() { X = 129, Y = 23 } });
+        await gaze.ScrollIntoViewIfNeededAsync();
+        var bounds = await gaze.BoundingBoxAsync();
+        Assert.NotNull(bounds);
+        // The WebGL pad measures from its outer edge, including the border.
+        await page.Mouse.ClickAsync(bounds.X + bounds.Width * .75f, bounds.Y + bounds.Height * .5f);
         await page.WaitForTimeoutAsync(600);
         Assert.True(errors.Count == 0, string.Join("\n", errors));
         await Assertions.Expect(page.GetByLabel("EyeLookX", new() { Exact = true })).ToHaveValueAsync("0.5");
@@ -43,7 +52,7 @@ public class VisualTests
         var names = new List<string>();
         async Task Capture(string name)
         {
-            await page.WaitForTimeoutAsync(130);
+            await page.Clock.RunForAsync(32);
             names.Add(name);
             await canvas.ScreenshotAsync(new() { Path = Path.Combine(Shots, name + ".png") });
             Assert.Empty(await page.Locator("#notice").InnerTextAsync());
@@ -73,19 +82,27 @@ public class VisualTests
         await Pose("half", ("EyeOpenLeft", "0.5"), ("EyeOpenRight", "0.5"), ("MouthOpen", "0.5"));
         await Pose("sway", ("Sway", "-1"));
         await page.Locator("#reset").ClickAsync();
-        await page.Clock.PauseAtAsync(DateTime.UtcNow.AddSeconds(1));
+        // Establish a paused frame boundary before measuring both runs of Turn.
+        await page.Clock.RunForAsync(32);
+        async Task PlayTurn()
+        {
+            var play = page.Locator("#play");
+            await Assertions.Expect(play).ToHaveTextAsync("Play");
+            await play.ClickAsync();
+            await Assertions.Expect(play).ToHaveTextAsync("Pause");
+            await page.Clock.RunForAsync(1152);
+            Assert.Empty(await page.Locator("#notice").InnerTextAsync());
+            Assert.NotEqual("0.00 s", await page.Locator("#elapsed").InnerTextAsync());
+            await play.ClickAsync();
+            Assert.NotEqual("0.00 s", await page.Locator("#elapsed").InnerTextAsync());
+        }
         await page.Locator("#physics").CheckAsync();
         await page.Locator("#animation").SelectOptionAsync("Turn");
-        await page.Locator("#play").ClickAsync();
-        await page.Clock.RunForAsync(1152);
-        await page.Locator("#play").ClickAsync();
-        Assert.NotEqual("0.00 s", await page.Locator("#elapsed").InnerTextAsync());
+        await PlayTurn();
         await Capture("physics");
         await page.Locator("#physics").UncheckAsync();
         await page.Locator("#reset").ClickAsync();
-        await page.Locator("#play").ClickAsync();
-        await page.Clock.RunForAsync(1152);
-        await page.Locator("#play").ClickAsync();
+        await PlayTurn();
         await canvas.ScreenshotAsync(new() { Path = Path.Combine(Shots, "physics-off.png") });
         await page.Clock.ResumeAsync();
         using var on = Images.Read(Path.Combine(Shots, "physics.png"));
