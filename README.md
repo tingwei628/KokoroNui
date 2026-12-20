@@ -1,113 +1,76 @@
 # KokoroNui
 
-*Stitching hearts into characters.*
+## How to use
 
-KokoroNui is a C# and .NET 10 toolkit for turning a 2D portrait into an animated INP1 puppet. Its first character is **Oriha Tsuzurime**, a bookbinder. The command-line tool separates her portrait into layers, fills in hidden details, builds meshes, and binds them to controls for expressions and movement. [PaperDoll.WebGL](https://github.com/tingwei628/PaperDoll.WebGL) renders the puppet in a browser, with PaperDoll.Core handling animation and physics.
+1. Open the [live demo](https://kokoronui.twdev.xyz/).
+2. Use **Animation** and **Play** to try a clip, or adjust the parameter sliders. Drag the canvas to pan, scroll to zoom, and use **Reset** to restore the starting pose.
+3. Click **Start camera** and allow camera access to try face tracking on a supported model. Click **Stop camera** when finished.
+4. Click **Open model** to load another compatible INP1 file.
 
-## How a blink works
-
-The eyelid moves over the iris as the eye closes. A mask keeps the iris inside the visible part of the eye.
-
-```mermaid
-flowchart LR
-    A["Source portrait"] --> B["Eyelid and lashes"]
-    A --> C["Iris"]
-    A --> D["Eye white"]
-    B --> E["Deform the lid"]
-    C --> F["Mask the iris"]
-    D --> F
-    E --> G["Blink in WebGL"]
-    F --> G
-    classDef art fill:#fff1e6,stroke:#bd6880,color:#412439
-    classDef layer fill:#f3edff,stroke:#8872c0,color:#332449
-    classDef rig fill:#def6f2,stroke:#20877e,color:#124843
-    class A,G art
-    class B,C,D layer
-    class E,F rig
-```
-
-## Try it without character artwork
-
-Oriha’s artwork and model are private. You can build the CLI, generate a small test model, and verify the browser renderer using the public repositories alone.
-
-### Prerequisites
-
-The tested environment is Windows x64 with the .NET 10 SDK (10.0.405), PowerShell, and desktop Chrome.
-
-1. Check out [PaperDoll.WebGL](https://github.com/tingwei628/PaperDoll.WebGL) alongside KokoroNui. The build expects `../PaperDoll.WebGL/src/PaperDoll.Core`.
-2. In the PaperDoll.WebGL directory, run `./scripts/webgl.ps1` to build the viewer in `artifacts/webgl`. For optional camera tracking, [prepare the tracking model](https://github.com/tingwei628/PaperDoll.WebGL/blob/78f95cf68eab23de100df7fd87929d94bd178ec4/docs/camera.md) before building the viewer.
-3. Return to the KokoroNui repository root for the commands below.
-
-For a different directory layout, set the MSBuild property `PaperDollRoot` to the PaperDoll.WebGL checkout and the environment variable `PAPERDOLL_VIEWER` to the published viewer directory. Use absolute paths.
-
-### Build and verify
-
-If you use the .NET 10 SDK installed inside PaperDoll.WebGL, select it for this PowerShell session first.
+For local use, check out [PaperDoll.WebGL](https://github.com/tingwei628/PaperDoll.WebGL) next to KokoroNui and run `./scripts/webgl.ps1` from that checkout to build the viewer. From the KokoroNui repository root, run the commands below to generate and preview a small test model.
 
 ```powershell
-$env:DOTNET_ROOT = (Resolve-Path ../PaperDoll.WebGL/.libraries/dotnet).Path
-$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
-$env:RestoreSources = "https://api.nuget.org/v3/index.json"
+dotnet run --project src/KokoroNui.Cli --no-launch-profile -- probe artifacts/probe.inp
+dotnet run --project src/KokoroNui.Cli --no-launch-profile -- serve artifacts/probe.inp
 ```
 
-Build the CLI and run the tests that work without private assets.
+Open the viewer in Chrome at [http://127.0.0.1:5093/](http://127.0.0.1:5093/).
 
-```powershell
-dotnet build -c Release
-dotnet publish src/KokoroNui.Cli -c Release -o artifacts/app
-$cli = ".\artifacts\app\KokoroNui.Cli.exe"
-& $cli probe artifacts/probe.inp
-& $cli validate artifacts/probe.inp
-dotnet test -c Release --no-build --filter "Category!=Portrait"
-```
+## What the files do
 
-Validation should print `KokoroNui probe / 2 nodes / 0 parameters`. The browser test opens Chrome and checks the rendered colors and transparency.
-
-## Build Oriha
-
-This section requires authorized access to Oriha’s original 1024 × 1536 portrait. The layer boundaries, landmarks, and rig are specific to this artwork. A different portrait needs its own separation and rigging rules.
-
-**The `build` command overwrites generated files.** If you have edited layers in `filled/`, back them up and follow the [update workflow](docs/model-pipeline.md) to preserve your edits.
-
-```powershell
-$cli = ".\artifacts\app\KokoroNui.Cli.exe"
-& $cli build assets/characters/oriha/original.png artifacts/oriha
-& $cli validate artifacts/oriha/Oriha.inp
-dotnet test -c Release --no-build --logger "trx;LogFileName=release.trx" --results-directory artifacts/tests
-```
-
-The finished model contains 30 textures, 15 parameters, five animation clips, and a physics pendulum that drives hair and accessory movement.
-
-## Preview a model
-
-If you already have the published CLI and Oriha’s model, start the local viewer from the repository root.
-
-```powershell
-.\artifacts\app\KokoroNui.Cli.exe serve artifacts/oriha/Oriha.inp
-```
-
-Open [the local viewer](http://127.0.0.1:5093/). The server listens only on `127.0.0.1`. You can also serve `artifacts/probe.inp` to check the renderer without Oriha.
-
-| Control | What it does |
+| File | Purpose |
 | --- | --- |
-| Animation | **Idle** loops on startup. Choose **Blink**, **Smile**, **Surprise**, or **Turn** and use **Play** or **Pause**. |
-| Drag gaze | Move the eyes. Using this control or a parameter slider stops playback. |
-| Canvas | Drag to pan and scroll to zoom. |
-| Reset | Return to the default pose. |
-| Physics | Turn it off to adjust **Sway** manually. |
+| `src/KokoroNui.Cli/Program.cs` | Parses command-line arguments and runs the requested command. |
+| `src/KokoroNui.Cli/Pipeline.cs` | Runs the layer, mesh, rig, and export stages. |
+| `src/KokoroNui.Cli/Oriha.cs` | Defines Oriha's layer layout and landmarks. |
+| `src/KokoroNui.Cli/Separation.cs` | Extracts visible layers from the portrait. |
+| `src/KokoroNui.Cli/Underpaint.cs` | Fills hidden areas exposed by motion. |
+| `src/KokoroNui.Cli/Layers.cs` | Defines layer metadata and image helpers. |
+| `src/KokoroNui.Cli/Mesh.cs` | Builds and caches deformable meshes. |
+| `src/KokoroNui.Cli/Rig.cs` | Defines parameters, bindings, and deformation keyforms. |
+| `src/KokoroNui.Cli/Clips.cs` | Defines and samples animation clips. |
+| `src/KokoroNui.Cli/Inp.cs` | Packages and validates INP1 models and creates the test model. |
+| `src/KokoroNui.Cli/Viewer.cs` | Serves the local model and the PaperDoll viewer. |
+| `src/KokoroNui.Cli/HostPage.razor` | Embeds the viewer and adds the fallback gaze pad when needed. |
+| `src/KokoroNui.Cli/GazePad.razor` | Provides gaze control for older viewers. |
+| [`docs/architecture.md`](docs/architecture.md) | Explains the architecture and supported model format. |
+| [`docs/character-design.md`](docs/character-design.md) | Records Oriha's design and artwork provenance. |
+| [`docs/model-pipeline.md`](docs/model-pipeline.md) | Explains the authoring commands and generated files. |
+| [`docs/security-review.md`](docs/security-review.md) | Records model loading limits and security tests. |
+| [`docs/validation.md`](docs/validation.md) | Records rendering tests and known limitations. |
 
-The footer shows frame rate and frame time. Recent PaperDoll viewers include a gaze control. With older versions such as [b0b20df](https://github.com/tingwei628/PaperDoll.WebGL/tree/b0b20df4d488f4cfdc5452573e1141a361da0a27), KokoroNui provides a Blazor control.
+<details>
+<summary>Project, test, and repository files</summary>
 
-## Scope and licensing
+| File | Purpose |
+| --- | --- |
+| `KokoroNui.slnx` | Groups the CLI and test projects. |
+| `global.json` | Selects the .NET SDK. |
+| `src/KokoroNui.Cli/KokoroNui.Cli.csproj` | Configures the CLI and its dependencies. |
+| `tests/KokoroNui.Tests/KokoroNui.Tests.csproj` | Configures the xUnit and Playwright tests. |
+| `tests/KokoroNui.Tests/CommandTests.cs` | Checks command-line behavior. |
+| `tests/KokoroNui.Tests/MeshTests.cs` | Checks mesh coverage. |
+| `tests/KokoroNui.Tests/PortraitTests.cs` | Checks character assets, rigging, animation, and physics. |
+| `tests/KokoroNui.Tests/ProbeTests.cs` | Checks INP1 validation, alpha handling, and test-model rendering. |
+| `tests/KokoroNui.Tests/VisualTests.cs` | Compares fixed poses and playback in Chrome. |
+| `.gitattributes` and `.gitignore` | Define Git file handling and exclude local assets and build output. |
+| `AGENTS.md` | Records repository work and validation guidelines. |
+| [`LICENSE`](LICENSE), [`assets/LICENSE.md`](assets/LICENSE.md), and [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | Cover the code license, character asset terms, and dependency notices. |
+| `README.md` and `docs/images/viewer.png` | Provide this guide and the viewer screenshot. |
 
-An AI assistant helped create the artwork, reference sheets, masks, landmarks, and keyforms. The CLI reproduces the authored steps locally. Building and playing the puppet requires no AI service, model weights, or API key. Optional camera tracking uses a separate local face model.
+</details>
 
-The [MIT license](LICENSE) covers the code. Character artwork, models, and screenshots are governed by the [asset policy](assets/LICENSE.md). See the [third-party notices](THIRD-PARTY-NOTICES.md) for dependency licenses.
+## Customize your own .inp
 
-## Documentation
+- **Edit an existing model.** Open the editable puppet project in an INP1-compatible editor, such as Inochi Creator 0.8. Adjust the textures, meshes, parameters, or animation keyforms, then export an INP1 `.inp` file and load it with **Open model**.
+- **Start from your own portrait.** Adapt the cut paths and landmarks in `Oriha.cs` and `Separation.cs`, fill hidden areas in `Underpaint.cs`, and define your rig and clips in `Rig.cs` and `Clips.cs`. Run `build ORIGINAL.png DIR` with the adapted CLI. After hand-editing generated layers in `filled/`, run `update DIR` to rebuild while keeping those edits. [Authoring and export workflow](docs/model-pipeline.md)
 
-- [Architecture and compatibility](docs/architecture.md)
-- [Character design and originality review](docs/character-design.md)
-- [Model pipeline and file formats](docs/model-pipeline.md)
-- [Model load safety and browser limits](docs/security-review.md)
-- [Validation results and known limitations](docs/validation.md)
+## Build
+
+With the .NET 10 SDK and a sibling PaperDoll.WebGL checkout, run `dotnet build -c Release` from the KokoroNui repository root.
+
+## Screenshot
+
+KokoroNui's local viewer running PaperDoll.WebGL's Mochi sample under BSD-2-Clause. [Sample attribution](https://github.com/tingwei628/PaperDoll.WebGL/blob/c12a8893c7116b8e12f144194232bba07263feaa/docs/attribution.md#webgl-sample) · [License](https://github.com/tingwei628/PaperDoll.WebGL/blob/c12a8893c7116b8e12f144194232bba07263feaa/LICENSE.md)
+
+![KokoroNui in Chrome with the Mochi model, animation controls, and parameter sliders](docs/images/viewer.png)
