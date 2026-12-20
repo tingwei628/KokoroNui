@@ -107,6 +107,7 @@ The [MIT license](LICENSE) covers the code. Character artwork, models, and scree
 ## Documentation
 
 - [Architecture and compatibility](docs/architecture.md)
-- [Character design and originality review](docs/character-design.md) (Traditional Chinese)
-- [Model pipeline and file formats](docs/model-pipeline.md) (Traditional Chinese)
-- [Validation results and known limitations](docs/validation.md) (Traditional Chinese)
+- [Character design and originality review](docs/character-design.md)
+- [Model pipeline and file formats](docs/model-pipeline.md)
+- [Model load safety and browser limits](docs/security-review.md)
+- [Validation results and known limitations](docs/validation.md)

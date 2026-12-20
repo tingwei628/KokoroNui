@@ -1,39 +1,41 @@
-# 驗證報告
+# Validation report
 
-2026-12-20 於 Windows x64 以相鄰 PaperDoll.WebGL b0b20df、.NET SDK 10.0.405、桌面 Chrome、Microsoft.Playwright 1.55.0 驗證。測試由 C# 控制無頭 Chrome，允許 SwiftShader。沒有量測實體 GTX 1650 上的效能。操作方式見 [README](../README.md)。
+Validation ran on December 20, 2026, on Windows x64 with the neighboring PaperDoll.WebGL checkout at `b0b20df`, .NET SDK 10.0.405, desktop Chrome, and Microsoft.Playwright 1.55.0. C# drove headless Chrome with SwiftShader available. The run did not measure performance on a physical GTX 1650. [Build and test instructions](../README.md)
 
-## 結果與證據
+## Results and evidence
 
-| 檢查 | 結果 |
+| Check | Result |
 | --- | --- |
-| Release CLI 與測試 | 建置零警告、零錯誤。12 項通過、0 失敗、0 略過。完整紀錄 artifacts/tests/release.trx。 |
-| 發佈版 | 直接對 127.0.0.1:5093 重跑 PoseGallery 通過，見 artifacts/tests/live.trx。 |
-| 最小測試圖 | Core 讀回 50% Alpha 色塊的 RGBA 為 (120,40,20,128)。Chrome 左上深綠及其餘半透明珊瑚色。錯誤檔頭、截斷檔和空場景會被拒絕。 |
-| 素材及網格 | 27 個原始切片，30 個完成圖層，6,400 個三角形。檢查透明度、邊界、重組誤差、所有有墨像素的覆蓋、UV 回推、重複有向邊、索引及三角形方向。 |
-| INP1 | 2,799,611 bytes。34 節點、30 張貼圖、15 個參數、5 段動畫、1 個 SimplePhysics。Core 無載入診斷。 |
-| 重建 | 新目錄重建和 update 逐位元組比對一致。改動單張虹膜會更新模型，Face 網格檔案的修改時間不變。 |
-| 變形與物理 | 檢查插值中點、鼻與輪廓的非等量位移、遮罩及單眼閉合。64 組極值與 Idle 1,200 次 1/60 秒更新，動畫每 6 幀取樣。取樣未見反向或非有限三角形。 |
-| 瀏覽器畫面 | 檢查載入、15 個控制項、點選視線區、播放暫停、錯誤訊息、眼嘴區域像素變化、髮束位移。以 Playwright 時鐘跑 Turn 1,152 毫秒兩次，比對物理開關下的髮束區域。 |
+| Release CLI and tests | The build reported zero warnings and zero errors. All 12 tests passed, with no failures or skips. The run recorded results in `artifacts/tests/release.trx`. |
+| Published CLI | `PoseGallery` passed against the live viewer at `127.0.0.1:5093`. The run recorded results in `artifacts/tests/live.trx`. |
+| Minimal probe | Core read RGBA `(120, 40, 20, 128)` from a 50% alpha swatch. Chrome drew a dark green upper-left corner and translucent coral elsewhere. The tool rejected invalid headers, truncated files, and empty scenes. |
+| Artwork and mesh | The pipeline produced 27 raw slices, 30 finished layers, and 6,400 triangles. Checks covered transparency, bounds, reconstruction error, coverage of all nontransparent pixels, UV back-projection, duplicated directed edges, indices, and triangle winding. |
+| INP1 | The model was 2,799,611 bytes with 34 nodes, 30 textures, 15 parameters, five animation clips, and one `SimplePhysics` object. Core reported no load diagnostics. |
+| Rebuild | A rebuild in a fresh directory and an `update` produced byte-identical results. Editing a single iris changed the model while preserving the `Face` mesh file's modification time. |
+| Deformation and physics | Checks covered interpolation midpoints, differences between nose and silhouette displacement, masks, and single-eye closure. The run checked 64 extreme parameter combinations, stepped `Idle` 1,200 times at 1/60 second, and sampled the animation every six frames. No reversed triangles or non-finite triangle coordinates appeared in those samples. |
+| Browser rendering | Checks covered model loading, 15 controls, a click on the gaze pad, playback and pause, error messages, pixel changes around the eyes and mouth, and hair movement. The Playwright clock ran `Turn` twice for 1,152 ms each time to compare the hair region with physics enabled and disabled. |
 
-Oriha.inp SHA-256 為 `6709E22BDD5153D71E2D355308FFB997F75856CC141A3C1CE42C9973FE640C67`。此值僅適用於本次輸入和工具版本。
+The `Oriha.inp` file from this run had SHA-256 `6709E22BDD5153D71E2D355308FFB997F75856CC141A3C1CE42C9973FE640C67`. The hash applies to the inputs and tool versions from this run.
 
-## 重現
+## Reproduce the tests
 
-合併前以 PaperDoll.WebGL 的 b0b20df 與 78f95cf 兩版檢視器各跑過 12 項測試，皆通過。後者已內建視線控制，KokoroNui 只在舊版補上 Blazor 控制區。測試確認畫面只有一個視線控制區，點擊寬度 75% 的位置後 EyeLookX 為 0.5。為了讓兩次轉頭動畫從相同的時間起點開始，測試在載入頁面前暫停瀏覽器時鐘，並在播放與暫停後檢查時間。若 `PAPERDOLL_VIEWER` 指向含有追蹤模型的目錄，測試也會核對模型的 HTTP 回應類型與長度，不會開啟實體攝影機。
+Before the merge, all 12 tests passed against the PaperDoll.WebGL viewers at both `b0b20df` and `78f95cf`. The latter includes its own gaze control. KokoroNui supplies a Blazor gaze pad for the older viewer. Tests confirmed that only one gaze control appeared and that clicking 75% of the way across it set `EyeLookX` to 0.5. To start both runs of the turn animation at the same time, the tests pause the browser clock before loading the page and check playback time when playing and pausing. If `PAPERDOLL_VIEWER` points to a directory with the tracking model, the tests check the media type and content length of its HTTP response. They leave the physical camera off.
 
-按 README 先建模再執行 dotnet test。沒有私人原畫時 Portrait 測試會明確標為略過。若已有本機發佈版服務，在 PowerShell 設定 `$env:KOKORONUI_TEST_PUBLISHED="1"` 並執行 `dotnet test -c Release --no-build --filter FullyQualifiedName~VisualTests`。未設定時以臨時隨機連接埠啟動測試服務。固定輸入列在 tests/KokoroNui.Tests/VisualTests.cs。
+Build the model using the README before you run `dotnet test`. The test runner marks the `Portrait` tests as skipped when the private portrait is unavailable. To test a published CLI instance that is already running locally, set `$env:KOKORONUI_TEST_PUBLISHED="1"` in PowerShell and run `dotnet test -c Release --no-build --filter FullyQualifiedName~VisualTests`. With the variable unset, the tests start a temporary local server on a random port. The fixed inputs are in [VisualTests.cs](../tests/KokoroNui.Tests/VisualTests.cs).
 
-artifacts/oriha/shots 內的 viewer.png 為整頁畫面，faces.png 為 16 張臉部裁切總覽。另存 neutral、blink、half、look-left/right/up/down、mouth、smile、surprise、left/right、up/down、tilt、extreme、sway、physics 與 physics-off 的畫布截圖。使用無頭瀏覽器原生截圖。FPS 為單次當下顯示值。
+The headless browser writes native screenshots under `artifacts/oriha/shots/` during the tests. `viewer.png` shows the full page and `faces.png` combines 16 face crops. Individual canvas captures cover neutral, blink, half-closed eyes, gaze left/right/up/down, open mouth, smile, surprise, head turns left/right/up/down, tilt, an extreme pose, sway, and physics on and off. The reported FPS is the value shown at capture time.
 
-## 迭代紀錄
+## Iteration notes
 
-| 現象 | 原因、嘗試與修正 | 驗證與餘留問題 |
+| Symptom | Cause and fix | Verification and remaining issues |
 | --- | --- | --- |
-| 右眼虹膜失去紋理 | 補畫時水平鏡像影響後續圖層。為每次底畫加上畫布狀態保存及還原。 | 重組和左右視線截圖可見兩眼高光。極端側視仍有些許虹膜邊緣色差。 |
-| 閉眼有殘影，轉頭時肩部與髮束有縫 | 只沿可見像素切開會露出原本被遮擋的區域。清除膚色底層殘留睫線，擴大肩部補畫並延伸髮片接縫。裁切過度的鬢髮改以輪廓篩選與連通區去雜點。 | 比對 artifacts/review-v1 和最新 shots。閉眼可完整遮住眼白，較大缺口已修補。極值仍可見髮際、眼尾、耳旁及頸部小接縫。 |
-| 關閉物理後 Sway 沒有歸零 | 檢查 PuppetInstance.PhysicsEnabled 後確認驅動停止時保留上一個值。測試分開檢查凍結與主控端歸零。 | 固定步長及瀏覽器開關測試通過。僅一組擺錘，頭髮與領巾共用相位。 |
-| 視線控制無回應 | Razor SDK 未提供框架腳本。改用 Web SDK，並提供 .type-symbols MIME。發佈後從倉庫根目錄啟動時腳本回應為空，改用執行檔目錄為 ContentRoot，連線後才顯示拖曳區。 | 發佈版腳本回傳 200,648 bytes。Chrome 點選後 EyeLookX 為 0.5。拖曳區依賴本機 Blazor Server，模型本身可獨立載入。 |
+| The right iris lost its texture | Horizontal mirroring during a fill affected subsequent layers. Each underpaint pass now saves and restores canvas state. | Reassembled images and left/right gaze captures showed highlights in both eyes. A slight color difference remained at the iris edge during extreme side glances. |
+| Closed eyes left a visible trace, and turning the head revealed gaps at the shoulders and hair | Cutting only visible pixels left gaps where motion exposed previously hidden areas. The fix removed lash traces from the skin underpaint, extended fills at the shoulders and hair seams, and used outline and connected-component filtering to remove stray pixels from overcropped side locks. | Comparing `artifacts/review-v1` with the later captures showed that the lids covered the eye whites and the larger gaps were filled. Small seams remained at extreme poses near the hairline, outer eye corners, ears, and neck. |
+| `Sway` stayed at its previous value after disabling physics | Checks of `PuppetInstance.PhysicsEnabled` confirmed that disabling the driver retains its last value. The tests check both freezing the value and resetting it from the host. | The fixed-step and browser toggle tests passed. A single pendulum makes the hair and cravat move in phase. |
+| The gaze control did not respond | The Razor SDK did not provide the framework script. The project switched to the Web SDK and added a MIME mapping for `.type-symbols`. When the published app was started from the repository root, the script response was empty. Using the executable directory as the content root resolved this. The gaze pad appears after the connection is ready. | The published script response contained 200,648 bytes, and clicking in Chrome set `EyeLookX` to 0.5. The gaze pad depends on local Blazor Server. The model can load independently. |
 
-## 限制
+## Limitations
 
-正面半身小角度 2.5D 模型，沒有側臉和背面的完整動畫。嘴型採連續開合和嘴角控制，缺少音素和精細表情修形。補畫以遮擋安全範圍為限，單獨觀看被遮擋的區域可見簡化填色。視覺檢查包含 Agent 檢視與局部像素比較，無法涵蓋全部參數組合、所有自交、長時間穩定性或判定美術自然度。未驗證其他瀏覽器、行動裝置或 Inochi Creator 回編相容性。未完成人工美術驗收、商用授權與全面相似度查核。
+Oriha is a front-facing 2.5D bust with a limited range of head angles. The model lacks full profile and rear-view animation. Mouth movement uses continuous opening and corner controls with limited expression shaping and no phoneme rig. Hidden areas are painted only as far as needed for supported motion. Isolating those layers can reveal simplified fills.
+
+An AI assistant reviewed rendered poses and compared selected pixel regions. That work did not cover every parameter combination, every possible self-intersection, long-running stability, or how natural the character appears in motion. Other browsers, mobile devices, and round-tripping through Inochi Creator were outside the validation scope. Human art approval, commercial licensing, and a comprehensive similarity review remain open.

@@ -1,34 +1,36 @@
-# Oriha 製作流程
+# Oriha authoring pipeline
 
-來源位於 assets/characters/oriha。原畫與設定稿保留原檔。CLI 固定使用 1024 × 1536 的前視原畫構圖，以左上角為原點。Left、Right 依觀看者方向命名。執行時只讀入 PNG。相同尺寸的其他角色仍須重新設計切線、補畫與綁定。
+Oriha's source files live in `assets/characters/oriha/`. The pipeline keeps the original portrait and design sheet intact. The CLI expects the specific 1024 × 1536 front-facing PNG, with the origin at the upper-left corner. Left and right refer to the viewer's perspective. Another portrait of the same size still needs its own cut paths, painted fills, and rig.
 
-## 階段
+## Stages
 
-以 DIR 表示獨立的輸出目錄，驗證預設為 artifacts/oriha。命令皆由倉庫根目錄呼叫 KokoroNui.Cli。
+Run the commands from the repository root. `DIR` is a separate output directory. Project validation uses `artifacts/oriha` by default.
 
-| 指令 | 輸入及輸出 |
+| Command | Inputs and outputs |
 | --- | --- |
-| import ORIGINAL DIR | 依 Oriha.cs 路徑、顏色判斷及眼緣採樣切割，保存 raw/*.png、raw.json 和 raw.png。 |
-| inpaint ORIGINAL DIR | 直接取原畫重新取樣，在可見像素下補畫額頭、臉、耳、頸、衣物、頭髮、眼白和虹膜，另畫口腔、牙齒與舌頭。輸出 filled/*.png、manifest.json、landmarks.json 與 compose.png。 |
-| compose DIR | 從 manifest 與 filled 重組閉口睜眼的靜止參考，套用虹膜遮罩。 |
-| mesh DIR | 依圖層類別設定 7 至 44 像素間距，移除完全透明網格單元，共用頂點。輸出 mesh/*.json 和 mesh.png。青線表示三角形、紫點表示頂點、金色表示 Alpha 輪廓。 |
-| rig DIR | 依 manifest、網格和角色規則產出靜態參數版 rig.json，可先行測試綁定。 |
-| animate DIR | 重建 rig.json，加入動畫與 SimplePhysics。包含 rig 階段。 |
-| export DIR | 依 manifest 排序封裝 rig.json 與預乘 PNG，先由 Core 讀回並核對，成功才寫入 Oriha.inp。 |
-| validate FILE | 載入並檢查此工具輸出的 INP1。驗證器要求所有關鍵形狀齊全、統一三角形方向且無 Core 診斷。其他編輯器允許的資料可能不符合此子集。 |
-| build ORIGINAL DIR | 重做 import、inpaint、mesh、animate、export。會覆寫 DIR 的生成檔，不要把唯一的手修檔放在此處。 |
-| update DIR | 從已編輯的 filled 與 manifest 重做 compose、mesh、animate、export，保留手修圖。 |
+| `import ORIGINAL DIR` | Separates the portrait using paths, color checks, and samples along the eye edges in `Oriha.cs`. Writes `raw/*.png`, `raw.json`, and `raw.png`. |
+| `inpaint ORIGINAL DIR` | Resamples the original portrait and fills hidden portions of the forehead, face, ears, neck, clothing, hair, eye whites, and irises. It also draws the inner mouth, teeth, and tongue. Writes `filled/*.png`, `manifest.json`, `landmarks.json`, and `compose.png`. |
+| `compose DIR` | Reassembles a rest-pose reference with open eyes and a closed mouth from the manifest and filled layers. It applies the iris masks. |
+| `mesh DIR` | Selects grid spacing from 7 to 44 pixels by layer type, drops fully transparent cells, and shares vertices. Writes `mesh/*.json` and `mesh.png`. Teal lines show triangle edges, purple points show vertices, and gold traces the alpha outline. |
+| `rig DIR` | Uses the manifest, meshes, and character-specific rules to write `rig.json` with static parameters for testing the bindings. |
+| `animate DIR` | Rebuilds `rig.json` and adds animation and `SimplePhysics`. It includes the rig stage. |
+| `export DIR` | Packs `rig.json` and premultiplied PNGs in manifest order. It writes `Oriha.inp` only after PaperDoll.Core reloads and validates the result. |
+| `validate FILE` | Checks INP1 files produced by this tool. It requires complete keyforms, consistent triangle winding, and no Core load diagnostics. Files accepted by other editors can fall outside this subset. |
+| `build ORIGINAL DIR` | Reruns import, inpaint, mesh, animate, and export. It overwrites generated files in `DIR`. Keep your only copy of hand edits elsewhere. |
+| `update DIR` | Reruns compose, mesh, animate, and export using the edited `filled/` layers and manifest. This preserves the painted edits. |
 
-## 修改與重用
+## Editing and reuse
 
-各貼圖使用一般透明 PNG，裁切座標記在 manifest 的 Position 和 Bounds。Pivot 是原畫上的絕對像素。ParentId 2 為身體、3 為頭。DrawOrder 由小到大疊放，匯出時反號。Mask 是來源圖層 ID。眼白約束虹膜，口腔約束牙齒和舌頭。瞳孔與高光跟隨虹膜，睫毛與上眼皮共用貼圖，肩膀與外套共用軀幹貼圖。原始拆件不包含新繪的口腔三層。
+Editable textures are transparent PNGs. The manifest's `Position` and `Bounds` record their crops. `Pivot` is an absolute pixel coordinate on the original portrait. `ParentId` 2 denotes the body and 3 denotes the head. `DrawOrder` stacks layers in ascending order. The exporter negates that value to match the runtime's order. `Mask` identifies the source layer. The eye whites constrain the irises, and the inner mouth constrains the teeth and tongue. Pupils and highlights follow the irises. The lashes share a texture with the upper eyelids, and the shoulders and jacket share the torso texture. The original layer extraction omits the three newly painted mouth layers.
 
-改動單張 filled 貼圖時維持裁切尺寸，若更動裁切請同步調整 manifest。使用 update，網格快取採像素與圖層資料，預乘快取採 PNG 的 SHA-256。不變檔案不覆寫。合成、整體綁定、封裝和驗證仍需重跑。修改網格或編碼演算法時更新快取版本或使用新目錄。僅調整 rig.json 的動畫後可直接 export。重跑 animate 會取代手修的 rig.json。landmarks.json 是程式內控制點的可讀快照，修改來源在 Oriha.cs。
+Keep the crop size when editing a single texture in `filled/`. If the crop changes, update the manifest as well. Use `update` to rebuild. The mesh cache keys off pixel data and layer metadata. The premultiplication cache uses the PNG's SHA-256. The pipeline leaves unchanged files in place and reruns composition, rigging, packing, and validation. When changing the meshing or encoding algorithm, bump the cache version or use a new output directory.
 
-## 動作
+After editing only the animation in `rig.json`, run `export` directly. Running `animate` again replaces the edited rig. `landmarks.json` is a readable snapshot of hard-coded landmarks. Edit the source landmarks in `Oriha.cs`.
 
-HeadAngleX/Y 依眼、鼻、嘴、臉和髮層深度產生不同逐點位移，同時調整遠近側輪廓與耳飾排序。Z 使用頸部樞紐旋轉。EyeOpen 將睫線向下彎合，眼白壓縮，最後才淡去眼白、虹膜與下睫毛。MouthOpen 移動唇線並展開口腔，MouthSmile 改變嘴角和寬度。呼吸牽動肩膀與胸口。頭部上的一個擺錘驅動 Sway，依位置和距離帶動兩鬢、髮梢、耳墜與領巾。實際求值、插值、動畫和物理由 PaperDoll.Core 執行。
+## Motion
 
-## 美術來源
+`HeadAngleX` and `HeadAngleY` offset individual vertices at different depths for the eyes, nose, mouth, face, and hair. They also adjust the near and far silhouettes and the earrings' draw order. Rotation on the Z axis uses the neck pivot. The eye-opening controls bend the lash line down and compress the eye whites, then fade out the whites, irises, and lower lashes near full closure. `MouthOpen` moves the lip line and expands the inner mouth. `MouthSmile` shifts the corners and width. Breathing moves the shoulders and chest. A single pendulum attached to the head drives `Sway`. Position and distance determine its effect on the side locks, hair tips, earrings, and cravat. PaperDoll.Core handles evaluation, interpolation, animation, and physics.
 
-原畫與參考板由內建圖像工具生成。切割路徑、樣本位置、補畫顏色曲線、分層方式、五官深度與動作幅度由 Agent 依本張原畫及實際截圖設定。C# 負責按規則重做像素處理、網格、關鍵形狀與匯出。沒有人工審稿或商業授權結論。
+## Artwork sources
+
+Built-in image tools generated the portrait and reference sheet. An AI assistant used the portrait and rendered screenshots to author the cut paths, sample points, fill color curves, layer boundaries, facial depths, and motion ranges. The C# pipeline reproduces the pixel processing, meshes, keyforms, and export from those rules. Human art approval and commercial licensing status have yet to be established.
