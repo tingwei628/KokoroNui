@@ -1,4 +1,5 @@
 namespace KokoroNui.Tests;
+
 public class CommandTests
 {
     [Fact]

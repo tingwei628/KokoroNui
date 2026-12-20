@@ -16,7 +16,11 @@ public static class Viewer
     {
         string root = Environment.GetEnvironmentVariable("PAPERDOLL_VIEWER")
             ?? Path.GetFullPath("../PaperDoll.WebGL/artifacts/webgl", FindRepo());
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ApplicationName=typeof(Viewer).Assembly.GetName().Name });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(Viewer).Assembly.GetName().Name,
+            ContentRootPath = AppContext.BaseDirectory
+        });
         builder.WebHost.UseStaticWebAssets();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
@@ -24,7 +28,7 @@ public static class Viewer
         var template = File.ReadAllText(Path.Combine(root, "index.html"))
             .Replace("Load sample · Mochi", "Reload KokoroNui")
             .Replace("<head>", "<head><base href=\"/\">");
-        builder.Services.AddSingleton(new ViewerPage(template[..template.LastIndexOf("</body>",StringComparison.Ordinal)]));
+        builder.Services.AddSingleton(new ViewerPage(template[..template.LastIndexOf("</body>", StringComparison.Ordinal)]));
         var app = builder.Build();
         var types = new FileExtensionContentTypeProvider();
         types.Mappings[".mjs"] = "text/javascript";

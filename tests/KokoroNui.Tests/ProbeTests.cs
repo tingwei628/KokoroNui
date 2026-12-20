@@ -10,7 +10,22 @@ public class ProbeTests
         var model = Inp.Validate(Inp.Probe());
         Assert.Equal(2, model.Nodes.Count);
         var rgba = Assert.Single(model.Textures).Decode().Rgba;
-        Assert.Equal(new byte[] { 120,40,20,128 }, rgba[^4..]);
+        Assert.Equal(new byte[] { 120, 40, 20, 128 }, rgba[^4..]);
+    }
+
+    [Fact]
+    public void InvalidPackagesAreRejected()
+    {
+        var good = Inp.Probe();
+        var badMagic = (byte[])good.Clone();
+        badMagic[0] = 0;
+        Assert.Throws<PaperDoll.PuppetFormatException>(() => Inp.Validate(badMagic));
+        Assert.Throws<PaperDoll.PuppetFormatException>(() => Inp.Validate(good[..^10]));
+        Assert.Throws<InvalidDataException>(() => Inp.Encode(new
+        {
+            meta = new { name = "Empty test" },
+            nodes = new { uuid = 1, name = "Root", type = "Node" }
+        }, []));
     }
 
     [Fact]
@@ -26,8 +41,8 @@ public class ProbeTests
         Assert.Contains("probe", await page.Locator("#name").InnerTextAsync());
         var bytes = await page.Locator("canvas").ScreenshotAsync(new() { Path = Path.Combine(Viewer.FindRepo(), "artifacts/probe.png") });
         using var png = SKBitmap.Decode(bytes);
-        var top = png.GetPixel(png.Width/2-70,png.Height/2-70);
-        Assert.Equal(new SKColor(15,88,95), top);
-        Assert.True(png.GetPixel(png.Width/2+70,png.Height/2+70).Red > 200);
+        var top = png.GetPixel(png.Width / 2 - 70, png.Height / 2 - 70);
+        Assert.Equal(new SKColor(15, 88, 95), top);
+        Assert.True(png.GetPixel(png.Width / 2 + 70, png.Height / 2 + 70).Red > 200);
     }
 }

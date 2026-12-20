@@ -2,6 +2,6 @@
 @using Microsoft.AspNetCore.Components.Web
 @inject ViewerPage Template
 @((MarkupString)Template.Html)
-<GazePad @rendermode="RenderMode.InteractiveServer" />
+<GazePad @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 <script src="_framework/blazor.web.js"></script>
 @((MarkupString)"</body></html>")
